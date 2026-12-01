@@ -14,7 +14,7 @@
  */
 
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
-import type { PointerEvent as ReactPointerEvent, SVGProps } from 'react'
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, SVGProps } from 'react'
 import { animate, AnimatePresence, domAnimation, LazyMotion, m, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 import type { MotionStyle, Transition } from 'motion/react'
 import { ArrowRightIcon, ArrowUpRightIcon } from 'lucide-react'
@@ -272,6 +272,61 @@ const reveal = (reduceMotion: boolean | null, delay: number, duration = 1): Tran
   return reduceMotion ? { duration: 0 } : { delay, duration, ease: EASE }
 }
 
+let activeScrollAnimation: { stop: () => void } | null = null
+
+/**
+ * Smoothly scrolls to an in-page section anchor using the hero's shared ease-out curve, cancelling immediately
+ * if the visitor manually scrolls or respecting reduced-motion preferences.
+ */
+const scrollToHash = (
+  event: ReactMouseEvent<HTMLAnchorElement>,
+  href: string,
+  reduceMotion: boolean | null
+) => {
+  if (!href.startsWith('#')) return
+
+  const target = href === '#top' ? document.body : document.querySelector(href)
+  if (!target) return
+
+  event.preventDefault()
+
+  const targetTop =
+    href === '#top' ? 0 : Math.max(0, target.getBoundingClientRect().top + window.scrollY)
+
+  if (reduceMotion) {
+    window.scrollTo({ top: targetTop, behavior: 'auto' })
+    window.history.pushState(null, '', href)
+    return
+  }
+
+  activeScrollAnimation?.stop()
+
+  const cancelOnUserScroll = () => {
+    activeScrollAnimation?.stop()
+    cleanup()
+  }
+
+  const cleanup = () => {
+    window.removeEventListener('wheel', cancelOnUserScroll)
+    window.removeEventListener('touchstart', cancelOnUserScroll)
+  }
+
+  window.addEventListener('wheel', cancelOnUserScroll, { passive: true, once: true })
+  window.addEventListener('touchstart', cancelOnUserScroll, { passive: true, once: true })
+
+  activeScrollAnimation = animate(window.scrollY, targetTop, {
+    duration: 0.9,
+    ease: EASE,
+    onUpdate: value => window.scrollTo({ top: value, behavior: 'instant' }),
+    onComplete: () => {
+      activeScrollAnimation = null
+      cleanup()
+    }
+  })
+
+  window.history.pushState(null, '', href)
+}
+
 
 /**
  * The ink filters, applied in CSS by id. ea-ink-duotone maps the portrait's brightness from ink through a warm
@@ -405,6 +460,9 @@ type InkButtonProps = {
  * disc, the label turns to the page colour, and the arrow leaves its disc as a fresh one slides in.
  */
 const InkButton = ({ label, icon = 'right', href, disabled = false, onClick, className }: InkButtonProps) => {
+  // Hooks
+  const reduceMotion = useReduce()
+
   // Vars
   const Arrow = icon === 'up-right' ? ArrowUpRightIcon : ArrowRightIcon
   const classes = cn('ea-cta', icon === 'up-right' && 'ea-cta-diagonal', className)
@@ -421,7 +479,14 @@ const InkButton = ({ label, icon = 'right', href, disabled = false, onClick, cla
 
   if (href) {
     return (
-      <a href={href} className={classes}>
+      <a
+        href={href}
+        onClick={event => {
+          scrollToHash(event, href, reduceMotion)
+          onClick?.()
+        }}
+        className={classes}
+      >
         {content}
       </a>
     )
@@ -524,7 +589,7 @@ const MaskedWord = ({ text, delay, from, reverse = false }: MaskedWordProps) => 
               animate={started ? { transform: 'translateY(0%)' } : undefined}
               transition={reveal(reduceMotion, delay + order * MOTION.letterStagger, 1.05)}
             >
-              {letter}
+              {letter === ' ' ? '\u00A0' : letter}
             </m.span>
           </span>
         )
@@ -835,6 +900,7 @@ const NavLink = ({ label, href, active = false, step }: NavLinkProps) => {
       <a
         href={href}
         aria-current={active ? 'page' : undefined}
+        onClick={event => scrollToHash(event, href, reduceMotion)}
         className={cn(
           'ea-nav-link inline-flex min-h-10 items-center gap-2 font-medium uppercase',
           active ? 'text-ea-accent' : 'text-ea-ink'
@@ -864,6 +930,7 @@ const HeroNavbar = () => {
       <nav aria-label='Main' className='ea-nav'>
         <a
           href={BRAND.href}
+          onClick={event => scrollToHash(event, BRAND.href, reduceMotion)}
           className='ea-nav-logo font-ea-display text-ea-accent overflow-y-clip leading-none font-black tracking-[-0.045em] uppercase'
         >
           <m.span
@@ -1564,6 +1631,7 @@ const FeaturedBook = () => {
         <m.a
           href={BOOK_CARD.href}
           aria-label={`Read about ${book.title}`}
+          onClick={event => scrollToHash(event, BOOK_CARD.href, reduceMotion)}
           className='ea-book-arrow relative shrink-0 rounded-full after:absolute after:-inset-2'
           initial={{ transform: 'scale(0) rotate(-90deg)' }}
           animate={started ? { transform: 'scale(1) rotate(0deg)' } : undefined}
@@ -2310,7 +2378,7 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
  */
 
 .ea-name-first {
-  font-size: 16.5cqw;
+  font-size: 16cqw;
   margin-left: -0.039em;
 }
 
@@ -2320,15 +2388,14 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   margin-right: -0.05em;
 }
 
-/* The paper the portrait stands on, where the composition's desk sits on a wide screen */
+/* Keeps vertical space for the portrait on mobile with a plain transparent background */
 .ea-figure::after {
   content: '';
   display: block;
   width: 64cqw;
   height: 60cqw;
   margin: 3cqw 0 0 auto;
-  border-radius: 10px 10px 0 0;
-  background: var(--color-ea-paper);
+  background: transparent;
 }
 
 .ea-portrait {
@@ -2824,7 +2891,7 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     top: calc(var(--ea-top) - 0.136em);
     left: -0.039em;
     margin: 0;
-    font-size: calc(158 * var(--ea-u));
+    font-size: calc(154 * var(--ea-u));
   }
 
   .ea-name-last {
