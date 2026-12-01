@@ -612,11 +612,6 @@ export function App() {
                 </article>
               )
             })}
-
-            <div className="rounded-xl border border-dashed border-[#171412]/20 bg-[#efe9df]/50 px-6 py-5 text-sm text-[#77716e]">
-              Proyek lainnya (seperti implementasi Web Wedding Organizer berbasis Laravel, PHP, dan
-              CSS) siap ditambahkan pada daftar ini ketika screenshot dan repositorinya tersedia.
-            </div>
           </div>
         </section>
 
