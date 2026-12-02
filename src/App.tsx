@@ -60,8 +60,7 @@ const ELIAS_CONFIG: EliasProps = {
     description:
       'Mahasiswa Teknologi Informasi di UBSI dengan fokus implementasi antarmuka Figma ke React.js, Tailwind CSS, dan pengalaman pengguna yang responsif.',
   },
-  // Tambahkan foto potret transparan (cut-out) di folder public/ lalu aktifkan prop portrait di bawah ini:
-  // portrait: { src: '/portrait.png', alt: 'Vito Bima Nugraha', width: 800, height: 1000 },
+  portrait: { src: '/portrait.png', alt: 'Vito Bima Nugraha', width: 566, height: 944 },
   books: CV_HIGHLIGHTS,
   bookCard: {
     href: '#experience',

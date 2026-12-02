@@ -2402,7 +2402,7 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
   position: absolute;
   z-index: 1;
   top: 9cqw;
-  left: -3cqw;
+  left: 22cqw;
   height: calc(100% - 9cqw);
   width: auto;
   max-width: none;
@@ -2810,8 +2810,8 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     --ea-head: calc(55 * var(--ea-u));
     --ea-portrait-max: max(738 * var(--ea-u), 640px);
 
-    /* The portrait keeps its place against MONROE (which is set from the right edge), never nearer than 221px */
-    --ea-portrait-left: max(100cqw - 1070 * var(--ea-u), 221px);
+    /* The portrait sits in the center gap between the intro and the letter pad */
+    --ea-portrait-left: max(100cqw - 995 * var(--ea-u), 285 * var(--ea-u));
     --ea-top: max(10 * var(--ea-u) + var(--ea-slack) * 0.15, 100cqh - var(--ea-portrait-max) - var(--ea-head));
     --ea-portrait-h: min(100cqh - var(--ea-top) - var(--ea-head), var(--ea-portrait-max));
     /* The name's two lines: first line cap top, then last line cap top, then last line baseline */
@@ -2924,7 +2924,7 @@ const BLOCK_CSS = `/* Theme tokens of the block (its @theme), scoped to the comp
     padding: calc(14 * var(--ea-u)) calc(18 * var(--ea-u)) 0
       max(
         120 * var(--ea-u),
-        var(--ea-portrait-left) + var(--ea-portrait-h) * 1072 / 1336 - 620 * var(--ea-u) + 14px + 24 * var(--ea-u)
+        var(--ea-portrait-left) + var(--ea-portrait-h) * 566 / 944 - 620 * var(--ea-u) + 14px + 24 * var(--ea-u)
       );
   }
 
